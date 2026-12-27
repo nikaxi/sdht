@@ -17,6 +17,7 @@ sbt "run --seconds 60 --data ./data"
 - `--seconds <n>`：运行指定秒数后退出，默认 0 表示一直运行
 - `--concurrency <n>`：最大并发元数据抓取数，默认 64
 - `--bootstrap <host:port,...>`：自定义 bootstrap 节点
+- `--routing-table <simple|kademlia>`：路由表实现，默认 `simple`（固定上限扁平表），`kademlia` 使用 160 个 k-bucket 的路由表
 - `--allow-private`：允许内网/回环 peer 地址（默认会过滤）
 - `--blocklist <file>`：blocklist 文件，每行一个 IP、`a.b.c.` 前缀或 CIDR
 - `--per-ip <n>`：单 IP 最大并发抓取数，默认 4

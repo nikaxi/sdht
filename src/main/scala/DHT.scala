@@ -1,5 +1,5 @@
 import dht.http.ApiServer
-import dht.node.DhtConfig
+import dht.node.{DhtConfig, RoutingTableType}
 import dht.pipeline.{Crawler, CrawlerConfig}
 
 import java.nio.file.Paths
@@ -18,12 +18,21 @@ import java.nio.file.Paths
     val bootstrap = options.get("bootstrap") match
       case Some(value) => value.split(',').map(_.trim).filter(_.nonEmpty).toList
       case None        => DhtConfig().bootstrapNodes
+    val routingTableType = options.get("routing-table") match
+      case None => RoutingTableType.Kademlia
+      case Some("kademlia")      => RoutingTableType.Kademlia
+      case Some("simple") => RoutingTableType.Simple
+      case Some(other) =>
+        throw new IllegalArgumentException(
+          s"unknown routing table '$other' (expected 'simple' or 'kademlia')"
+        )
 
     val config = CrawlerConfig(
       dataDir = dataDir,
       dht = DhtConfig(
         port = port,
         bootstrapNodes = bootstrap,
+        routingTableType = routingTableType,
         debug = options.contains("debug")
       ),
       maxConcurrentFetches = concurrency,
@@ -87,6 +96,7 @@ private def printUsage(): Unit =
       |  --seconds <n>        stop after n seconds (default 0 = run forever)
       |  --concurrency <n>    max concurrent metadata fetches (default 64)
       |  --bootstrap <list>   comma separated bootstrap nodes host:port
+      |  --routing-table <t>  routing table implementation: simple or kademlia (default simple)
       |  --allow-private      allow private/loopback peer addresses (default filters them)
       |  --blocklist <file>   blocklist file: one IP, prefix (a.b.c.) or CIDR per line
       |  --per-ip <n>         max concurrent fetches per peer IP (default 4)

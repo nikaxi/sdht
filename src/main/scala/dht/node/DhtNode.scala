@@ -21,6 +21,8 @@ final case class DhtConfig(
     queryTimeoutMs: Long = 5000,
     maxPendingQueries: Int = 1024,
     enableBep51: Boolean = true,
+    routingTableType: RoutingTableType = RoutingTableType.Simple,
+    kademliaBucketSize: Int = 20,
     debug: Boolean = false
 )
 
@@ -30,7 +32,9 @@ trait DhtListener:
 
 final class DhtNode(val config: DhtConfig, listener: DhtListener):
   val selfId: NodeId = NodeId.random()
-  val routingTable: RoutingTable = new RoutingTable()
+  val routingTable: RoutingTable = config.routingTableType match
+    case RoutingTableType.Simple   => new SimpleRoutingTable()
+    case RoutingTableType.Kademlia => new KademliaRoutingTable(selfId, config.kademliaBucketSize)
 
   private final case class Pending(onResponse: BDict => Unit, deadline: Long)
 

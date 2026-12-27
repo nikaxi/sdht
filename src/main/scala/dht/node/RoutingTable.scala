@@ -6,14 +6,36 @@ import scala.jdk.CollectionConverters.*
 
 final case class NodeInfo(id: NodeId, addr: InetSocketAddress, lastSeen: Long)
 
-/** A bounded routing table. It keeps the most recently seen nodes and can
+/** Selects which routing table implementation the DHT node uses. */
+enum RoutingTableType:
+  case Simple, Kademlia
+
+/** Common contract for routing table implementations. Implementations must be
+  * safe for concurrent use by the UDP receiver and scheduled maintenance tasks.
+  */
+trait RoutingTable:
+  def size: Int
+
+  def add(id: NodeId, addr: InetSocketAddress): Unit
+
+  def remove(id: NodeId): Unit
+
+  def touch(id: NodeId, addr: InetSocketAddress): Unit
+
+  def nearest(target: NodeId, limit: Int): List[NodeInfo]
+
+  def randomNodes(limit: Int): List[NodeInfo]
+
+  def all: List[NodeInfo]
+
+/** A bounded flat routing table. It keeps the most recently seen nodes and can
   * return nodes closest to a target according to XOR distance.
   *
   * For a crawler this simple table is sufficient and avoids the complexity of
   * per-bucket replacement policies while still preserving Kademlia semantics
   * for nearest-node lookups.
   */
-final class RoutingTable(maxNodes: Int = 512):
+final class SimpleRoutingTable(maxNodes: Int = 512) extends RoutingTable:
   private val nodes = new ConcurrentHashMap[String, NodeInfo]()
 
   def size: Int = nodes.size()

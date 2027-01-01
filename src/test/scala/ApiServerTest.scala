@@ -1,5 +1,5 @@
 import dht.bencode.*
-import dht.http.ApiServer
+import admin.ApiServer
 import dht.metadata.TorrentInfo
 import dht.pipeline.CrawlerStats
 import dht.store.MetadataStore
@@ -54,6 +54,21 @@ class ApiServerTest extends AnyFlatSpec with Matchers:
       client.send(HttpRequest.newBuilder(URI.create(s"http://127.0.0.1:${api.localPort}$path")).DELETE().build(), HttpResponse.BodyHandlers.ofString())
 
     try
+      val front = get("/")
+      front.statusCode() shouldBe 200
+      front.headers().firstValue("Content-Type").orElse("") should include("text/html")
+      front.body() should include("公开种子索引")
+      front.body() should not include "api-test-torrent"
+
+      val hiddenDetail = get(s"/torrent/$hex")
+      hiddenDetail.statusCode() shouldBe 404
+
+      val admin = get("/admin")
+      admin.statusCode() shouldBe 200
+      admin.headers().firstValue("Content-Type").orElse("") should include("text/html")
+      admin.body() should include("scala-dht 管理后台")
+      admin.body() should include("api-test-torrent")
+
       val health = get("/api/health")
       health.statusCode() shouldBe 200
       health.body() should include("ok")
@@ -75,6 +90,14 @@ class ApiServerTest extends AnyFlatSpec with Matchers:
       status.statusCode() shouldBe 200
       status.body() should include("approved")
       store.get(hex).get.summary.status shouldBe "approved"
+
+      val approvedFront = get("/")
+      approvedFront.statusCode() shouldBe 200
+      approvedFront.body() should include("api-test-torrent")
+
+      val approvedDetail = get(s"/torrent/$hex")
+      approvedDetail.statusCode() shouldBe 200
+      approvedDetail.body() should include("api-test-torrent")
 
       val badStatus = post(s"/api/torrents/$hex/status?status=nope")
       badStatus.statusCode() shouldBe 400

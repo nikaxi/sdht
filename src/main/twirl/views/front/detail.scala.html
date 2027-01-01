@@ -1,0 +1,49 @@
+@import _root_.front.FrontPage
+@import _root_.dht.store.TorrentDetail
+@(torrent: TorrentDetail)
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@torrent.summary.name - scala-dht</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f5f7fa;color:#222}
+main{max-width:960px;margin:0 auto;padding:32px 20px}
+a{color:#2563eb;text-decoration:none}
+a:hover{text-decoration:underline}
+h1{font-size:24px;margin:16px 0 12px;word-break:break-all}
+.meta{display:flex;flex-wrap:wrap;gap:16px;color:#556;font-size:13px;margin-bottom:8px}
+.hash{color:#889;font-size:12px;font-family:ui-monospace,monospace;word-break:break-all;margin-bottom:24px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e3e7ee}
+th,td{padding:8px 10px;border-bottom:1px solid #eef1f5;font-size:13px;text-align:left}
+th{background:#eef1f5}
+td.size{width:120px;white-space:nowrap}
+td.path{word-break:break-all}
+</style>
+</head>
+<body>
+<main>
+<a href="/">← 返回种子列表</a>
+<h1>@torrent.summary.name</h1>
+<div class="meta">
+  <span>大小：@FrontPage.formatSize(torrent.summary.totalSize)</span>
+  <span>文件数：@torrent.files.size</span>
+  <span>piece length：@FrontPage.formatSize(torrent.summary.pieceLength)</span>
+  <span>收录时间：@FrontPage.formatTime(torrent.summary.firstSeen)</span>
+</div>
+<div class="hash">infohash: @torrent.summary.infohash</div>
+<table>
+<thead><tr><th>大小</th><th>文件路径</th></tr></thead>
+<tbody>
+@for(f <- torrent.files) {
+  <tr>
+    <td class="size">@FrontPage.formatSize(f.length)</td>
+    <td class="path">@f.path</td>
+  </tr>
+}
+</tbody>
+</table>
+</main>
+</body>
+</html>

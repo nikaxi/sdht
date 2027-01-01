@@ -1,0 +1,71 @@
+@import _root_.front.FrontPage
+@import _root_.dht.store.TorrentSummary
+@(rows: Vector[TorrentSummary], total: Long, query: String, limit: Int, offset: Int)
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scala-dht 公开种子索引</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f5f7fa;color:#222}
+main{max-width:960px;margin:0 auto;padding:32px 20px}
+header h1{margin:0 0 8px;font-size:26px}
+header p{margin:0 0 24px;color:#667}
+form{display:flex;gap:8px;margin-bottom:20px}
+input{flex:1;padding:8px 10px;border:1px solid #ccd;border-radius:4px;font-size:14px}
+button{padding:8px 16px;border:0;border-radius:4px;background:#2563eb;color:#fff;font-size:14px;cursor:pointer}
+.count{color:#667;font-size:13px;margin-bottom:12px}
+.card{background:#fff;border:1px solid #e3e7ee;border-radius:6px;padding:16px;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:17px}
+.card h2 a{color:#1d4ed8;text-decoration:none}
+.card h2 a:hover{text-decoration:underline}
+.meta{display:flex;flex-wrap:wrap;gap:16px;color:#556;font-size:13px}
+.hash{margin-top:8px;color:#889;font-size:12px;font-family:ui-monospace,monospace;word-break:break-all}
+.empty{background:#fff;border:1px dashed #ccd;border-radius:6px;padding:40px;text-align:center;color:#778}
+.pager{display:flex;align-items:center;gap:12px;margin-top:20px;font-size:14px}
+.pager a{color:#2563eb;text-decoration:none}
+footer{margin-top:32px;color:#889;font-size:12px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>scala-dht 公开种子索引</h1>
+  <p>仅展示已通过审核的种子元数据。</p>
+</header>
+<form method="get" action="/">
+  <input name="q" value="@query" placeholder="搜索种子名称或文件路径">
+  <button type="submit">搜索</button>
+</form>
+<div class="count">共找到 @total 个已审核种子</div>
+@if(rows.isEmpty) {
+  <div class="empty">没有找到匹配的种子</div>
+} else {
+  @for(t <- rows) {
+    <article class="card">
+      <h2><a href="/torrent/@t.infohash">@t.name</a></h2>
+      <div class="meta">
+        <span>大小：@FrontPage.formatSize(t.totalSize)</span>
+        <span>文件数：@t.fileCount</span>
+        <span>收录时间：@FrontPage.formatTime(t.firstSeen)</span>
+      </div>
+      <div class="hash">@t.infohash</div>
+    </article>
+  }
+}
+@if(total > limit.toLong || offset > 0) {
+  <div class="pager">
+    @if(offset > 0) {
+      <a href="@FrontPage.pageUrl(query, limit, math.max(0, offset - limit))">上一页</a>
+    }
+    <span>第 @(offset + 1) - @math.min(offset + rows.size, total.toInt) 条，共 @total 条</span>
+    @if((offset + rows.size).toLong < total) {
+      <a href="@FrontPage.pageUrl(query, limit, offset + limit)">下一页</a>
+    }
+  </div>
+}
+<footer>scala-dht · 只保存并展示种子元数据，不存储、不下载文件内容。</footer>
+</main>
+</body>
+</html>

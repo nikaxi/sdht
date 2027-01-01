@@ -1,4 +1,4 @@
-import dht.http.ApiServer
+import admin.ApiServer
 import dht.node.{DhtConfig, RoutingTableType}
 import dht.pipeline.{Crawler, CrawlerConfig}
 
@@ -48,7 +48,8 @@ import java.nio.file.Paths
         try
           val server = new ApiServer(httpPort, crawler.store, () => crawler.snapshot, httpHost)
           server.start()
-          println(s"[api] admin UI: http://$httpHost:${server.localPort}/")
+          println(s"[api] front UI: http://$httpHost:${server.localPort}/")
+          println(s"[api] admin UI: http://$httpHost:${server.localPort}/admin")
           Some(server)
         catch
           case e: Exception =>

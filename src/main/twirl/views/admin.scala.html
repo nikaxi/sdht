@@ -1,0 +1,142 @@
+@import _root_.admin.AdminPage
+@import _root_.dht.pipeline.CrawlerStats
+@import _root_.dht.store.{StoreStats, TorrentSummary}
+@(crawler: CrawlerStats,
+  store: StoreStats,
+  rows: Vector[TorrentSummary],
+  total: Long,
+  query: String,
+  statusFilter: String,
+  limit: Int,
+  offset: Int)
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>scala-dht 管理后台</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:24px;background:#f5f7fa;color:#222}
+input,select,button{padding:6px 10px;margin-right:8px;margin-bottom:6px}
+table{border-collapse:collapse;width:100%;background:#fff;margin-top:16px}
+th,td{border:1px solid #ddd;padding:6px 8px;font-size:13px;text-align:left;vertical-align:top}
+th{background:#eef1f5}
+.name{max-width:420px;word-break:break-all}
+.mono{font-family:ui-monospace,monospace;word-break:break-all}
+.actions button{margin:2px}
+.status{padding:2px 6px;border-radius:3px;font-size:12px}
+.status-pending{background:#fff3cd}
+.status-approved{background:#d1e7dd}
+.status-rejected{background:#f8d7da}
+.empty{text-align:center;color:#888;padding:24px}
+.pager{margin-top:12px}
+.pager a,.pager span{margin-right:12px}
+pre{white-space:pre-wrap;word-break:break-all;background:#fff;padding:12px;border:1px solid #ddd}
+</style>
+</head>
+<body>
+<h1>scala-dht 管理后台</h1>
+<div id="stats">
+  库内 @store.total 条（待审 @store.pending / 通过 @store.approved / 拒绝 @store.rejected）
+  | 本次发现 @crawler.discovered，抓取成功 @crawler.fetched，DHT 节点 @crawler.dhtNodes
+  | 抓取器：@if(crawler.running) { 运行中 } else { 已停止 }
+</div>
+<form method="get" action="/admin">
+  <input id="q" name="q" value="@query" placeholder="搜索名称或文件路径">
+  <select id="status" name="status">
+    <option value=""@if(statusFilter.isEmpty) { selected }>全部状态</option>
+    <option value="pending"@if(statusFilter == "pending") { selected }>待审核</option>
+    <option value="approved"@if(statusFilter == "approved") { selected }>已通过</option>
+    <option value="rejected"@if(statusFilter == "rejected") { selected }>已拒绝</option>
+  </select>
+  <button type="submit">搜索</button>
+  <span>共 @total 条</span>
+</form>
+<table>
+<thead><tr><th>infohash</th><th>名称</th><th>大小</th><th>文件数</th><th>状态</th><th>发现时间</th><th>操作</th></tr></thead>
+<tbody id="rows">
+@for(t <- rows) {
+  <tr data-hash="@t.infohash">
+    <td class="mono">@t.infohash</td>
+    <td class="name">@t.name</td>
+    <td>@AdminPage.formatSize(t.totalSize)</td>
+    <td>@t.fileCount</td>
+    <td><span class="status status-@t.status">@t.status</span></td>
+    <td>@AdminPage.formatTime(t.firstSeen)</td>
+    <td class="actions">
+      <button type="button" class="detail">详情</button>
+      <button type="button" class="set-status" data-status="approved">通过</button>
+      <button type="button" class="set-status" data-status="rejected">拒绝</button>
+      <button type="button" class="set-status" data-status="pending">待审</button>
+      <button type="button" class="delete">删除</button>
+    </td>
+  </tr>
+}
+@if(rows.isEmpty) {
+  <tr><td colspan="7" class="empty">没有匹配的种子</td></tr>
+}
+</tbody>
+</table>
+@if(total > limit.toLong || offset > 0) {
+<div class="pager">
+  @if(offset > 0) {
+    <a href="@AdminPage.pageUrl(query, statusFilter, limit, math.max(0, offset - limit))">上一页</a>
+  }
+  <span>第 @(offset + 1) - @math.min(offset + rows.size, total.toInt) 条，共 @total 条</span>
+  @if((offset + rows.size).toLong < total) {
+    <a href="@AdminPage.pageUrl(query, statusFilter, limit, offset + limit)">下一页</a>
+  }
+</div>
+}
+<pre id="detail" style="display:none"></pre>
+<script>
+(function() {
+  function fmtSize(n) {
+    if (n >= 1073741824) return (n / 1073741824).toFixed(2) + ' GB';
+    if (n >= 1048576) return (n / 1048576).toFixed(2) + ' MB';
+    if (n >= 1024) return (n / 1024).toFixed(2) + ' KB';
+    return n + ' B';
+  }
+  async function showDetail(hash) {
+    const res = await fetch('/api/torrents/' + encodeURIComponent(hash));
+    if (!res.ok) {
+      alert('加载详情失败');
+      return;
+    }
+    const d = await res.json();
+    const pre = document.getElementById('detail');
+    pre.style.display = 'block';
+    const lines = [d.name + ' (' + fmtSize(d.totalSize) + ', ' + d.fileCount + ' 个文件)', ''];
+    for (const f of d.files) lines.push(fmtSize(f.length) + '  ' + f.path);
+    pre.textContent = lines.join('\n');
+  }
+  async function updateStatus(hash, status) {
+    const res = await fetch('/api/torrents/' + encodeURIComponent(hash) + '/status?status=' + encodeURIComponent(status), { method: 'POST' });
+    if (!res.ok) {
+      alert('更新状态失败');
+      return;
+    }
+    location.reload();
+  }
+  async function removeTorrent(hash) {
+    if (!confirm('确定删除 ' + hash + ' ?')) return;
+    const res = await fetch('/api/torrents/' + encodeURIComponent(hash), { method: 'DELETE' });
+    if (!res.ok) {
+      alert('删除失败');
+      return;
+    }
+    location.reload();
+  }
+  document.getElementById('rows').addEventListener('click', function(e) {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const tr = btn.closest('tr[data-hash]');
+    if (!tr) return;
+    const hash = tr.dataset.hash;
+    if (btn.classList.contains('detail')) showDetail(hash);
+    else if (btn.classList.contains('set-status')) updateStatus(hash, btn.dataset.status);
+    else if (btn.classList.contains('delete')) removeTorrent(hash);
+  });
+})();
+</script>
+</body>
+</html>

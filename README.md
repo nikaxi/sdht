@@ -26,9 +26,12 @@ sbt "run --seconds 60 --data ./data"
 - `--http-host <host>`：HTTP 绑定地址，默认 `127.0.0.1`
 - `--debug`：打印 DHT 响应摘要
 
-## 管理后台与 HTTP API
+## 前台、管理后台与 HTTP API
 
-启动后访问 `http://127.0.0.1:8080/` 打开管理后台，可搜索种子、查看文件列表、审核（通过/拒绝/待审）和删除。
+HTTP 服务基于 Play Framework（Netty），模板使用 Play Twirl。
+
+- 前台：`http://127.0.0.1:8080/`，仅展示审核状态为 `approved` 的种子及其详情（`/torrent/{infohash}`）
+- 管理后台：`http://127.0.0.1:8080/admin`，可搜索种子、查看文件列表、审核（通过/拒绝/待审）和删除
 
 API：
 
@@ -55,7 +58,8 @@ SQLite 数据库位于 `data/torrents.db`，表结构：
 - `dht.metadata`：TorrentInfo 解析、BT 握手、BEP 10 扩展握手、BEP 9 ut_metadata 抓取与 SHA1 校验、BEP 11 PEX 收集
 - `dht.pipeline`：去重、peer 缓存、有界队列、并发抓取与重试、私有地址过滤、blocklist、单 IP 并发限制、全局限速
 - `dht.store`：SQLite 持久化、搜索、审核状态、统计
-- `dht.http`：HTTP API 与简易管理后台页面
+- `admin`：基于 Play Framework 的 HTTP 服务、JSON API 与管理后台（`src/main/twirl/views/admin.scala.html`）
+- `front`：基于 Play Twirl 模板的公开前台页面，仅展示已通过审核的种子（`src/main/twirl/views/front/`）
 
 ## 测试
 
